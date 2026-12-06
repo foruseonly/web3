@@ -1,0 +1,1757 @@
+PRACTICAL 1
+AIM: Create and deploy a block chain network using  Hyperledger Fabric SDK for Java
+import java.util.*;
+class Block {
+int index;
+String data;
+String prevHash;
+String hash;
+String timestamp;
+Block(int index, String data, String prevHash) {
+this.index = index;
+this.data = data;
+this.prevHash = prevHash;
+this.timestamp = new Date().toString();
+this.hash = Integer.toString((data + prevHash + index +
+timestamp).hashCode());
+}
+}
+class Ledger {
+List<Block> chain = new ArrayList<>();
+public void addBlock(String data) {
+String prevHash = chain.isEmpty() ? "0" : chain.get(chain.size() - 1).hash;
+Block block = new Block(chain.size(), data, prevHash);
+chain.add(block);
+}
+public void printChain() {
+for (Block b : chain) {
+System.out.println("Block " + b.index + " [Data: " + b.data + ", Hash: " +
+b.hash + ", Time: " + b.timestamp + "]");
+}
+}
+}
+public class FabricJavaSimulation {
+public static void main(String[] args) {
+System.out.println("=== Hyperledger Fabric Java SDK Simulation ===");
+Ledger ledger = new Ledger();
+ledger.addBlock("Genesis Block: Network Initialized");
+ledger.addBlock("Peer1 endorses transaction: Add asset A");
+ledger.addBlock("Peer2 endorses transaction: Transfer asset A");
+ledger.addBlock("Peer3 commits transaction: Ledger Updated");
+System.out.println("\nBlockchain Ledger State:");
+ledger.printChain();
+}
+}
+OUTPUT
+ 
+PRACTICAL 2
+AIM: Interact with a block chain network. Execute transactions and requests against a block chain
+network by creating an app to test the network and its rules
+import java.util.*;
+
+class Transaction {
+    String txID;
+    String assetID;
+    String action;
+    String user;
+    String status;
+
+    Transaction(String txID, String assetID, String action, String user) {
+        this.txID = txID;
+        this.assetID = assetID;
+        this.action = action;
+        this.user = user;
+        this.status = "PENDING";
+    }
+}
+
+class BlockchainNetwork {
+
+    Map<String, String> ledger = new HashMap<>();
+    List<Transaction> history = new ArrayList<>();
+
+    // Simulate endorsement rule
+    boolean endorseTransaction(Transaction tx) {
+        return !tx.assetID.isEmpty() && !tx.user.isEmpty();
+    }
+
+    // Submit transaction
+    void submitTransaction(Transaction tx) {
+
+        if (endorseTransaction(tx)) {
+
+            if (tx.action.equals("CREATE")) {
+                ledger.put(tx.assetID, tx.user);
+                tx.status = "COMMITTED";
+            }
+
+            else if (tx.action.equals("TRANSFER")) {
+
+                if (ledger.containsKey(tx.assetID)) {
+                    ledger.put(tx.assetID, tx.user);
+                    tx.status = "COMMITTED";
+                } else {
+                    tx.status = "REJECTED (Asset not found)";
+                }
+            }
+
+            else if (tx.action.equals("DELETE")) {
+
+                if (ledger.containsKey(tx.assetID)) {
+                    ledger.remove(tx.assetID);
+                    tx.status = "COMMITTED";
+                } else {
+                    tx.status = "REJECTED (Asset not found)";
+                }
+            }
+
+            else {
+                tx.status = "REJECTED (Invalid action)";
+            }
+
+        } else {
+            tx.status = "REJECTED (Endorsement failed)";
+        }
+
+        history.add(tx);
+    }
+
+    // Query ledger
+    void queryLedger() {
+
+        System.out.println("\n--- Current Ledger State ---");
+
+        ledger.forEach((a, o) ->
+            System.out.println("Asset: " + a + " | Owner: " + o)
+        );
+    }
+
+    // View transaction history
+    void viewHistory() {
+
+        System.out.println("\n--- Transaction History ---");
+
+        for (Transaction t : history) {
+
+            System.out.println(
+                t.txID + " | " +
+                t.action + " | " +
+                t.assetID + " | " +
+                t.user + " | " +
+                t.status
+            );
+        }
+    }
+}
+
+public class FabricTransactionApp {
+
+    public static void main(String[] args) {
+
+        System.out.println(
+            "=== Hyperledger Fabric Java SDK Transaction Simulation ==="
+        );
+
+        BlockchainNetwork network = new BlockchainNetwork();
+
+        Transaction t1 = new Transaction(
+            "TX001", "Asset1", "CREATE", "Alice"
+        );
+
+        Transaction t2 = new Transaction(
+            "TX002", "Asset1", "TRANSFER", "Bob"
+        );
+
+        Transaction t3 = new Transaction(
+            "TX003", "Asset1", "DELETE", "Admin"
+        );
+
+        network.submitTransaction(t1);
+        network.submitTransaction(t2);
+        network.submitTransaction(t3);
+
+        network.queryLedger();
+        network.viewHistory();
+    }
+}
+OUTPUT
+ 
+PRACTICAL 3
+AIM: Deploy an asset-transfer app using block chain. Learn app development within a Hyperledger Fabric network.
+import java.util.*;   
+   
+class Ledger {       private Map<String, Asset> assets = new HashMap<>();   
+   
+    // Create a new asset   
+    public void createAsset(String assetId, String owner, int value) {          if (assets.containsKey(assetId)) {   
+            System.out.println("Asset already exists!");   
+        } else {   
+            assets.put(assetId, new Asset(assetId, owner, value));              System.out.println("Asset created: " + assetId);   
+        }   
+    }    
+   
+    // Read asset   
+    public void readAsset(String assetId) {          Asset a = assets.get(assetId);          if (a != null)   
+            System.out.println("Asset ID: " + a.assetId + ", Owner: " + a.owner + ", Value: " + a.value);           else   
+            System.out.println("Asset not found!");   
+    }   
+   
+    // Transfer asset ownership   
+    public void transferAsset(String assetId, String newOwner) {          Asset a = assets.get(assetId);          if (a != null) {               a.owner = newOwner;   
+            System.out.println("Asset transferred to: " + newOwner);   
+        }          else   
+        {   
+            System.out.println("Asset not found!");   
+        }   
+    }   
+   
+    // Display all assets   
+    public void displayLedger() {   
+        System.out.println("\n=== Blockchain Ledger ===");          for (Asset a : assets.values()) {   
+            System.out.println(a.assetId + " | " + a.owner + " | " + a.value);   
+        }   
+    }   
+}   
+   
+class Asset {      String assetId;      String owner;   
+    int value;   
+   
+    Asset(String assetId, String owner, int value) {          this.assetId = assetId;          this.owner = owner;           this.value = value;   
+    }   
+}   
+   
+public class AssetTransferApp {   
+    public static void main(String[] args) {   
+        Ledger ledger = new Ledger();   
+   
+        // Simulated transactions   
+        ledger.createAsset("asset1", "Alice", 1000);          ledger.createAsset("asset2", "Bob", 500);   ledger.readAsset("asset1");  ledger.transferAsset("asset1", "Charlie");  ledger.displayLedger();   
+}   
+}  
+OUTPUT
+ 
+PRACTICAL 4
+AIM: Use block chain to track fitness club rewards..
+import java.util.*;
+
+// Member class representing a club member
+class Member {
+    String memberId;
+    String name;
+    int rewardPoints;
+
+    Member(String memberId, String name) {
+        this.memberId = memberId;
+        this.name = name;
+        this.rewardPoints = 0;
+    }
+}
+
+// Transaction class
+class Transaction {
+    String txId;
+    String memberId;
+    String type;
+    int points;
+    Date timestamp;
+
+    Transaction(String txId, String memberId, String type, int points) {
+        this.txId = txId;
+        this.memberId = memberId;
+        this.type = type;
+        this.points = points;
+        this.timestamp = new Date();
+    }
+
+    @Override
+    public String toString() {
+        return txId + " | " + memberId + " | " + type
+                + " | " + points + " pts | " + timestamp;
+    }
+}
+
+// Ledger simulating blockchain
+class RewardLedger {
+    Map<String, Member> members = new HashMap<>();
+    List<Transaction> transactions = new ArrayList<>();
+
+    // Register new member
+    public void registerMember(String id, String name) {
+        if (members.containsKey(id)) {
+            System.out.println("Member already exists!");
+        } else {
+            members.put(id, new Member(id, name));
+            System.out.println("Registered new member: " + name);
+        }
+    }
+
+    // Earn reward points
+    public void earnPoints(String id, int points) {
+        Member m = members.get(id);
+
+        if (m != null) {
+            if (points <= 0) {
+                System.out.println("Points must be positive!");
+                return;
+            }
+
+            m.rewardPoints += points;
+
+            Transaction tx = new Transaction(
+                    UUID.randomUUID().toString(),
+                    id, "EARN", points
+            );
+
+            transactions.add(tx);
+            System.out.println(m.name + " earned " + points + " points!");
+        } else {
+            System.out.println("Member not found!");
+        }
+    }
+
+    // Redeem reward points
+    public void redeemPoints(String id, int points) {
+        Member m = members.get(id);
+
+        if (m != null) {
+            if (points <= 0) {
+                System.out.println("Points must be positive!");
+                return;
+            }
+
+            if (m.rewardPoints >= points) {
+                m.rewardPoints -= points;
+
+                Transaction tx = new Transaction(
+                        UUID.randomUUID().toString(),
+                        id, "REDEEM", points
+                );
+
+                transactions.add(tx);
+                System.out.println(m.name + " redeemed " + points + " points!");
+            } else {
+                System.out.println("Not enough points!");
+            }
+        } else {
+            System.out.println("Member not found!");
+        }
+    }
+
+    // Display ledger
+    public void displayLedger() {
+        System.out.println("\n=== Blockchain Ledger (Transactions) ===");
+
+        for (Transaction t : transactions) {
+            System.out.println(t);
+        }
+    }
+
+    // Display member summary
+    public void displayMembers() {
+        System.out.println("\n=== Member Status ===");
+
+        for (Member m : members.values()) {
+            System.out.println(
+                    m.memberId + " | " + m.name
+                    + " | Points: " + m.rewardPoints
+            );
+        }
+    }
+}
+
+// Main class
+public class FitnessClubRewards {
+    public static void main(String[] args) {
+
+        RewardLedger ledger = new RewardLedger();
+
+        // Register members
+        ledger.registerMember("M001", "Alice");
+        ledger.registerMember("M002", "Bob");
+
+        // Simulated blockchain transactions
+        ledger.earnPoints("M001", 50);
+        ledger.earnPoints("M002", 30);
+        ledger.redeemPoints("M001", 20);
+        ledger.earnPoints("M001", 15);
+
+        // Display results
+        ledger.displayMembers();
+        ledger.displayLedger();
+    }
+}
+OUTPUT
+ 
+PRACTICAL 5 
+AIM: Build a web app that uses Hyperledger Fabric to track and trace member rewards.
+Index.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fitness Club Rewards Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: #263238;
+        }
+
+        h3 {
+            color: #1565c0;
+            margin-top: 25px;
+        }
+
+        input {
+            width: 95%;
+            padding: 10px;
+            margin: 6px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #1565c0;
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            background: #0d47a1;
+        }
+
+        #ledger {
+            background: #f1f1f1;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .message {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Fitness Club Rewards Tracker</h2>
+
+    <h3>Register Member</h3>
+
+    <input id="regId" placeholder="Member ID">
+    <input id="regName" placeholder="Member Name">
+
+    <button onclick="register()">Register</button>
+
+    <p id="regMsg" class="message"></p>
+
+    <h3>Earn Reward Points</h3>
+
+    <input id="earnId" placeholder="Member ID">
+    <input id="earnPoints" type="number" placeholder="Points">
+
+    <button onclick="earnPoints()">Earn Points</button>
+
+    <h3>Redeem Reward Points</h3>
+
+    <input id="redeemId" placeholder="Member ID">
+    <input id="redeemPoints" type="number" placeholder="Points">
+
+    <button onclick="redeemPoints()">Redeem Points</button>
+
+    <h3>View Member Details</h3>
+
+    <input id="viewId" placeholder="Member ID">
+
+    <button onclick="viewMember()">View Member</button>
+
+    <pre id="memberInfo"></pre>
+
+    <h3>View Blockchain Ledger</h3>
+
+    <button onclick="viewLedger()">Show Ledger</button>
+
+    <pre id="ledger"></pre>
+
+</div>
+
+<script>
+
+// Register Member
+async function register() {
+    try {
+        const id = document.getElementById('regId').value.trim();
+        const name = document.getElementById('regName').value.trim();
+
+        if (!id || !name) {
+            alert('Enter Member ID and Name!');
+            return;
+        }
+
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                memberId: id,
+                name: name
+            })
+        });
+
+        const data = await res.json();
+
+        document.getElementById('regMsg').innerText = data.msg;
+
+    } catch (error) {
+        alert('Server error: ' + error.message);
+    }
+}
+
+// Earn Points
+async function earnPoints() {
+    try {
+        const id = document.getElementById('earnId').value.trim();
+        const points = Number(document.getElementById('earnPoints').value);
+
+        if (!id || !Number.isInteger(points) || points <= 0) {
+            alert('Enter valid Member ID and Points!');
+            return;
+        }
+
+        const res = await fetch('/api/earn', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                memberId: id,
+                points: points
+            })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.msg);
+            return;
+        }
+
+        alert(data.msg + '\nCurrent Balance: ' + data.balance);
+
+    } catch (error) {
+        alert('Server error: ' + error.message);
+    }
+}
+
+// Redeem Points
+async function redeemPoints() {
+    try {
+        const id = document.getElementById('redeemId').value.trim();
+        const points = Number(document.getElementById('redeemPoints').value);
+
+        if (!id || !Number.isInteger(points) || points <= 0) {
+            alert('Enter valid Member ID and Points!');
+            return;
+        }
+
+        const res = await fetch('/api/redeem', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                memberId: id,
+                points: points
+            })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.msg);
+            return;
+        }
+
+        alert(data.msg + '\nCurrent Balance: ' + data.balance);
+
+    } catch (error) {
+        alert('Server error: ' + error.message);
+    }
+}
+
+// View Member
+async function viewMember() {
+    try {
+        const id = document.getElementById('viewId').value.trim();
+
+        if (!id) {
+            alert('Enter Member ID!');
+            return;
+        }
+
+        const res = await fetch('/api/member/' + encodeURIComponent(id));
+        const data = await res.json();
+
+        document.getElementById('memberInfo').innerText =
+            JSON.stringify(data, null, 2);
+
+    } catch (error) {
+        alert('Server error: ' + error.message);
+    }
+}
+
+// View Ledger
+async function viewLedger() {
+    try {
+        const res = await fetch('/api/ledger');
+        const data = await res.json();
+
+        document.getElementById('ledger').innerText =
+            JSON.stringify(data, null, 2);
+
+    } catch (error) {
+        alert('Server error: ' + error.message);
+    }
+}
+
+</script>
+
+</body>
+</html>
+
+
+Server.js
+
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const path = require('path');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(express.json());
+
+// Serve frontend files
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Homepage
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Simulated ledger
+let members = {};
+let transactions = [];
+
+// Register member
+app.post('/api/register', (req, res) => {
+    const { memberId, name } = req.body;
+
+    if (!memberId || !name) {
+        return res.status(400).json({
+            msg: 'Please enter Member ID and Name'
+        });
+    }
+
+    if (members[memberId]) {
+        return res.status(400).json({
+            msg: 'Member already exists!'
+        });
+    }
+
+    members[memberId] = {
+        memberId,
+        name,
+        points: 0
+    };
+
+    res.json({
+        msg: `Member ${name} registered successfully!`
+    });
+});
+
+// Earn points
+app.post('/api/earn', (req, res) => {
+    const { memberId, points } = req.body;
+    const member = members[memberId];
+
+    if (!member) {
+        return res.status(404).json({
+            msg: 'Member not found!'
+        });
+    }
+
+    if (!Number.isInteger(points) || points <= 0) {
+        return res.status(400).json({
+            msg: 'Enter valid positive points!'
+        });
+    }
+
+    member.points += points;
+
+    const tx = {
+        txId: uuidv4(),
+        memberId,
+        type: 'EARN',
+        points,
+        timestamp: new Date()
+    };
+
+    transactions.push(tx);
+
+    res.json({
+        msg: 'Points earned successfully!',
+        transaction: tx,
+        balance: member.points
+    });
+});
+
+// Redeem points
+app.post('/api/redeem', (req, res) => {
+    const { memberId, points } = req.body;
+    const member = members[memberId];
+
+    if (!member) {
+        return res.status(404).json({
+            msg: 'Member not found!'
+        });
+    }
+
+    if (!Number.isInteger(points) || points <= 0) {
+        return res.status(400).json({
+            msg: 'Enter valid positive points!'
+        });
+    }
+
+    if (member.points < points) {
+        return res.status(400).json({
+            msg: 'Not enough reward points!'
+        });
+    }
+
+    member.points -= points;
+
+    const tx = {
+        txId: uuidv4(),
+        memberId,
+        type: 'REDEEM',
+        points,
+        timestamp: new Date()
+    };
+
+    transactions.push(tx);
+
+    res.json({
+        msg: 'Points redeemed successfully!',
+        transaction: tx,
+        balance: member.points
+    });
+});
+
+// Get member information
+app.get('/api/member/:id', (req, res) => {
+    const member = members[req.params.id];
+
+    if (!member) {
+        return res.status(404).json({
+            msg: 'Member not found!'
+        });
+    }
+
+    res.json(member);
+});
+
+// Get all transactions
+app.get('/api/ledger', (req, res) => {
+    res.json(transactions);
+});
+
+// Start server
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
+
+
+OUTPUT
+ 
+ 
+ 
+
+PRACTICAL 6
+AIM: Car auction network: A Hello World example with Hyperledger Fabric Node SDK and IBM Block chain Starter Plan. Use Hyperledger Fabric to invoke chaincode while storing results and data in the starter plan
+File structure
+ 
+App.js
+
+import express from "express";
+import bodyParser from "body-parser";
+import { CarAuctionContract } from "./carauction.js";
+
+const app = express();
+
+app.use(bodyParser.json());
+app.use(express.static("public"));
+
+const contract = new CarAuctionContract();
+
+// Initialize ledger
+(async () => {
+    try {
+        await contract.initLedger();
+        console.log("Ledger initialized successfully!");
+    } catch (error) {
+        console.error("Ledger initialization failed:", error);
+    }
+})();
+
+// API ROUTES
+
+// Get all cars
+app.get("/api/cars", async (req, res) => {
+    try {
+        const cars = await contract.queryAllCars();
+        res.json(cars);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Register a car
+app.post("/api/register", async (req, res) => {
+    const { carId, model, owner } = req.body;
+
+    try {
+        const result = await contract.registerCar(
+            carId,
+            model,
+            owner
+        );
+
+        res.json({ message: result });
+
+    } catch (e) {
+        res.status(400).json({ error: e.message });
+    }
+});
+
+// Place a bid
+app.post("/api/bid", async (req, res) => {
+    const { carId, bidder, amount } = req.body;
+
+    try {
+        const updated = await contract.placeBid(
+            carId,
+            bidder,
+            amount
+        );
+
+        res.json(updated);
+
+    } catch (e) {
+        res.status(400).json({ error: e.message });
+    }
+});
+
+// Get highest bid
+app.get("/api/highestBid", async (req, res) => {
+    try {
+        const highestBid = await contract.getHighestBid();
+        res.json(highestBid);
+
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Root route
+app.get("/", (req, res) => {
+    res.sendFile("index.html", { root: "public" });
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`Car Auction app running on port ${PORT}`);
+});
+Index.html
+<html>   
+<html lang="en">   
+<head>   
+<meta charset="UTF-8">   
+<title>  
+    
+ Car Auction Blockchain Simulation</title>   
+<style>  body { font-family: Arial; margin: 40px; background: #f4f6f8; }  h1 { color: #007bff; }   
+   
+    section { background: white; padding: 20px; margin-bottom: 20px; border-radius:   
+10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }      button { background: #007bff; color: white; border: none; padding: 8px 15px;  border-radius: 5px; cursor: pointer; }      input { margin: 5px; padding: 6px; }      pre { background: #eee; padding: 10px; border-radius: 6px; }    </style>   
+</head>   
+<body>   
+  <h1>  
+    
+ Car Auction Blockchain Simulation</h1>   
+   
+  <section>   
+    <h3>View All Cars</h3>   
+    <button onclick="getCars()">Show Cars</button>   
+    <pre id="cars"></pre>   
+  </section>   
+   
+  <section>   
+    <h3>Register New Car</h3>   
+    <input id="newId" placeholder="Car ID">   
+    <input id="newModel" placeholder="Model">   
+    <input id="newOwner" placeholder="Owner">   
+    <button onclick="registerCar()">Register</button>   
+    <pre id="registerResult"></pre>   
+  </section>   
+   
+   
+  <section>   
+    <h3>Place a Bid</h3>   
+    <input id="bidCarId" placeholder="Car ID">   
+    <input id="bidder" placeholder="Bidder Name">   
+    <input id="bidAmount" placeholder="Amount">   
+    <button onclick="placeBid()">Submit Bid</button>   
+    <pre id="bidResult"></pre>   
+  </section>   
+  <section>
+  <h3>Highest Bid</h3>
+  <button onclick="getHighest()">Show Highest Bid</button>
+  <pre id="highest"></pre>
+  </section>
+  <script>
+  async function getCars() {
+  const res = await fetch('/api/cars');
+  const data = await res.json();
+  document.getElementById('cars').textContent = JSON.stringify(data, null, 2);
+  }
+  async function registerCar() {
+  const carId = document.getElementById('newId').value;
+  
+  const model = document.getElementById('newModel').value;
+  const owner = document.getElementById('newOwner').value;
+  const res = await fetch('/api/register', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ carId, model, owner })
+  });
+  const data = await res.json();
+  document.getElementById('registerResult').textContent = JSON.stringify(data,
+  null, 2);
+  }
+  async function placeBid() {
+  const carId = document.getElementById('bidCarId').value;
+  const bidder = document.getElementById('bidder').value;
+  const amount = document.getElementById('bidAmount').value;
+  const res = await fetch('/api/bid', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ carId, bidder, amount })
+  });
+  const data = await res.json();
+  document.getElementById('bidResult').textContent = JSON.stringify(data, null,
+  2);
+  }
+  async function getHighest() {
+  const res = await fetch('/api/highestBid');
+  const data = await res.json();
+  document.getElementById('highest').textContent = JSON.stringify(data, null, 2);
+  }
+  </script>
+  </body>
+  </html>
+Carauction.js
+import fs from "fs";  const 
+LEDGER_FILE = "./ledger.json";   
+   
+export class CarAuctionContract {    constructor() {      if 
+(!fs.existsSync(LEDGER_FILE)) {        fs.writeFileSync(LEDGER_FILE, JSON.stringify([]));   
+    }   
+  }   
+   
+  async initLedger() {      const cars = [   
+      { carId: "CAR1", model: "Tesla Model 3", owner: "Alice", bid: 0 },   
+      { carId: "CAR2", model: "BMW X5", owner: "Bob", bid: 0 }   
+    ];   
+    fs.writeFileSync(LEDGER_FILE, JSON.stringify(cars, null, 2));      return "Ledger initialized";   
+  }   
+   
+  async queryAllCars() {      return 
+JSON.parse(fs.readFileSync(LEDGER_FILE));   
+  }   
+   
+  async queryCar(carId) {      const cars = 
+JSON.parse(fs.readFileSync(LEDGER_FILE));      const car = cars.find(c => c.carId === carId);      if (!car) throw new Error(`Car ${carId} not found`);      return car;   
+  }   
+  async placeBid(carId, bidder, amount) {      const cars = JSON.parse(fs.readFileSync(LEDGER_FILE));      const car = cars.find(c => c.carId === carId);      if (!car) throw new Error(`Car ${carId} not found`);      if (parseInt(amount) <= car.bid)        throw new Error(`Bid must be higher than 
+${car.bid}`);      car.bid = parseInt(amount);      car.owner = bidder;      fs.writeFileSync(LEDGER_FILE, JSON.stringify(cars, null, 2));      return car;   
+  }   
+   
+  async registerCar(carId, model, owner) {      const cars = JSON.parse(fs.readFileSync(LEDGER_FILE));      const exists = cars.find(c => c.carId === carId);      if (exists) throw new Error("Car ID already exists!");      cars.push({ carId, model, owner, bid: 0 });      fs.writeFileSync(LEDGER_FILE, JSON.stringify(cars, null, 2));   
+   
+    return `Car ${carId} registered successfully.`;   
+}  
+async getHighestBid() {  const cars = 
+JSON.parse(fs.readFileSync(LEDGER_FILE));  const topCar = cars.reduce((prev, curr) =>  prev.bid > curr.bid ? 
+prev : curr   
+);   
+return topCar;   
+}   
+}  
+Ledger.json
+[]
+Package.json
+{  
+  "name": "car-auction-simulation",  
+  "version": "1.0.0",  
+  "description": "Simulated Car Auction Blockchain using Fabric Node SDK structure with HTML fro ntend",  
+  "main": "app.js",  
+  "type": "module",  
+  "dependencies":   
+{  
+  "express": "^4.19.2",  
+  "body-parser": "^1.20.2"  
+  }  
+  }  
+Commands:
+npm install  
+node app.js  
+OUTPUT
+ 
+ 
+ 
+PRACTICAL 7
+AIM: Develop an IoT asset tracking app using Block chain.Use an IoT asset tracking device to improve a supply chain by using Block chain, IoT devices, and Node-RED.
+App.js
+
+import express from "express";
+import bodyParser from "body-parser";
+import path from "path";
+import { fileURLToPath } from "url";
+import { IoTAssetContract } from "./iotContract.js";
+
+// Setup __dirname for ES Modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Initialize Express
+const app = express();
+
+// Middleware
+app.use(bodyParser.json());
+
+// Serve static files from the public folder
+app.use(express.static(path.join(__dirname, "public")));
+
+// Initialize IoT contract
+const contract = new IoTAssetContract();
+
+// Root route
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+// POST /track - Add IoT asset
+app.post("/track", async (req, res) => {
+    try {
+        if (!req.body || Object.keys(req.body).length === 0) {
+            return res.status(400).json({
+                error: "Empty or invalid JSON body"
+            });
+        }
+
+        const { assetId, location, temperature } = req.body;
+
+        if (
+            !assetId ||
+            !location ||
+            temperature === undefined ||
+            temperature === null
+        ) {
+            return res.status(400).json({
+                error: "Missing required fields"
+            });
+        }
+
+        const result = await contract.addAsset(
+            assetId,
+            location,
+            temperature
+        );
+
+        res.status(201).json({
+            message: "IoT asset tracked successfully",
+            data: result
+        });
+
+    } catch (err) {
+        res.status(500).json({
+            error: err.message
+        });
+    }
+});
+
+// GET /assets - View all IoT assets
+app.get("/assets", async (req, res) => {
+    try {
+        const result = await contract.getAllAssets();
+        res.json(result);
+
+    } catch (err) {
+        res.status(500).json({
+            error: err.message
+        });
+    }
+});
+
+// Start server
+const PORT = 3000;
+
+app.listen(PORT, () => {
+    console.log(`IoT Asset Tracking app running on port ${PORT}`);
+});
+iotContract.js
+
+// iotContract.js
+
+import fs from "fs";
+
+const LEDGER_FILE = "./iot-ledger.json";
+
+export class IoTAssetContract {
+
+    constructor() {
+        if (!fs.existsSync(LEDGER_FILE)) {
+            fs.writeFileSync(
+                LEDGER_FILE,
+                JSON.stringify([], null, 2)
+            );
+        }
+    }
+
+    // Add a new IoT asset record
+    async addAsset(assetId, location, temperature) {
+
+        if (!assetId || !location) {
+            throw new Error("Asset ID and location are required");
+        }
+
+        const temp = Number(temperature);
+
+        if (!Number.isFinite(temp)) {
+            throw new Error("Invalid temperature value");
+        }
+
+        const ledger = JSON.parse(
+            fs.readFileSync(LEDGER_FILE, "utf8")
+        );
+
+        const entry = {
+            assetId,
+            location,
+            temperature: temp,
+            timestamp: new Date().toISOString()
+        };
+
+        ledger.push(entry);
+
+        fs.writeFileSync(
+            LEDGER_FILE,
+            JSON.stringify(ledger, null, 2)
+        );
+
+        return entry;
+    }
+
+    // Get all IoT asset records
+    async getAllAssets() {
+
+        return JSON.parse(
+            fs.readFileSync(LEDGER_FILE, "utf8")
+        );
+    }
+}
+iot-ledger.json
+[]
+index.html
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Asset Tracking</title>
+</head>
+
+<body>
+
+    <h1>IoT Asset Tracking Simulation</h1>
+
+    <form id="trackForm">
+
+        <label>Asset ID:</label>
+        <input type="text" name="assetId" value="ASSET1" required />
+        <br/><br/>
+
+        <label>Location:</label>
+        <input type="text" name="location" value="Warehouse A" required />
+        <br/><br/>
+
+        <label>Temperature:</label>
+        <input type="number" name="temperature" step="0.1" value="23.5" required />
+        <br/><br/>
+
+        <button type="submit">Submit IoT Data</button>
+
+    </form>
+
+    <h2>Tracked Assets</h2>
+
+    <pre id="assetsOutput">Loading...</pre>
+
+    <script>
+
+        const form = document.getElementById('trackForm');
+        const output = document.getElementById('assetsOutput');
+
+        // Submit IoT data
+        form.addEventListener('submit', async (e) => {
+
+            e.preventDefault();
+
+            const data = {
+                assetId: form.assetId.value,
+                location: form.location.value,
+                temperature: parseFloat(form.temperature.value)
+            };
+
+            try {
+
+                const response = await fetch('/track', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to submit IoT data");
+                }
+
+                const result = await response.json();
+
+                alert("Data submitted:\n" +
+                    JSON.stringify(result, null, 2));
+
+                loadAssets();
+
+            } catch (err) {
+
+                alert("Error: " + err.message);
+
+            }
+
+        });
+
+        // Load all assets
+        async function loadAssets() {
+
+            try {
+
+                const response = await fetch('/assets');
+
+                if (!response.ok) {
+                    throw new Error("Failed to load assets");
+                }
+
+                const assets = await response.json();
+
+                output.textContent =
+                    JSON.stringify(assets, null, 2);
+
+            } catch (err) {
+
+                output.textContent =
+                    "Error loading assets: " + err.message;
+
+            }
+
+        }
+
+        // Initial load
+        loadAssets();
+
+    </script>
+
+</body>
+</html>
+Commands:
+npm install express
+npm install
+node app.js
+OUTPUT
+ 
+PRACTICAL 8
+AIM: Create a global finance block chain application with IBM Block chain Platform Extension for VS Code.Develop a Node.js smart contract and web app for a Global Finance with block chain use case
+financeContract.js
+'use strict';
+const { Contract } = require('fabric-contract-api');
+class FinanceContract extends Contract {
+async initLedger(ctx) {
+console.log('Initializing Ledger with sample assets...');
+const assets = [
+{ id: 'ASSET1', owner: 'BankA', value: 100000, currency: 'USD' },
+{ id: 'ASSET2', owner: 'BankB', value: 200000, currency: 'EUR' }
+];
+for (const asset of assets) {
+await ctx.stub.putState(asset.id, Buffer.from(JSON.stringify(asset)));
+}
+}
+async createAsset(ctx, id, owner, value, currency) {
+const exists = await this.assetExists(ctx, id);
+if (exists) {
+throw new Error(`Asset ${id} already exists`);
+}
+const asset = { id, owner, value: parseFloat(value), currency };
+await ctx.stub.putState(id, Buffer.from(JSON.stringify(asset)));
+return JSON.stringify(asset);
+}
+async readAsset(ctx, id) {
+const assetJSON = await ctx.stub.getState(id);
+if (!assetJSON || assetJSON.length === 0) {
+throw new Error(`Asset ${id} does not exist`);
+}
+return assetJSON.toString();
+}
+async assetExists(ctx, id) {
+const assetJSON = await ctx.stub.getState(id);
+return assetJSON && assetJSON.length > 0;
+}
+async transferAsset(ctx, id, newOwner) {
+const assetJSON = await this.readAsset(ctx, id);
+const asset = JSON.parse(assetJSON);
+asset.owner = newOwner;
+
+await ctx.stub.putState(id, Buffer.from(JSON.stringify(asset)));
+return JSON.stringify(asset);
+}
+async getAllAssets(ctx) {
+const allResults = [];
+const iterator = await ctx.stub.getStateByRange('', '');
+let result = await iterator.next();
+while (!result.done) {
+const strValue = Buffer.from(result.value.value.toString()).toString('utf8');
+allResults.push(JSON.parse(strValue));
+result = await iterator.next();
+}
+return JSON.stringify(allResults);
+}
+}
+module.exports = FinanceContract;
+app.js
+const express = require('express');
+const bodyParser = require('body-parser');
+const app = express();
+const port = 3000;
+app.use(bodyParser.json());
+app.use(express.static('public'));
+// Simulated blockchain storage
+let blockchain = [];
+// API to create asset
+app.post('/createAsset', (req, res) => {
+const { id, owner, value, currency } = req.body;
+if (!id || !owner || !value || !currency) return res.status(400).send('Missing fields');
+const exists = blockchain.find(a => a.id === id);
+if (exists) return res.status(400).send('Asset already exists');
+const asset = { id, owner, value, currency, timestamp: new Date().toISOString() };
+blockchain.push(asset);
+res.json(asset);
+});
+// API to transfer asset
+app.post('/transferAsset', (req, res) => {
+const { id, newOwner } = req.body;
+const asset = blockchain.find(a => a.id === id);
+if (!asset) return res.status(404).send('Asset not found');
+asset.owner = newOwner;
+res.json(asset);
+});
+// API to get all assets
+app.get('/getAssets', (req, res) => {
+res.json(blockchain);
+});
+app.listen(port, () => console.log(`Server running at http://localhost:${port}`));
+index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Global Finance Blockchain</title>
+<style>
+body { font-family: Arial; margin: 20px; }
+input, button { margin: 5px; padding: 5px; }
+table { border-collapse: collapse; margin-top: 20px; width: 80%; }
+th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+th { background-color: #f2f2f2; }
+</style>
+</head>
+<body>
+<h1>Global Finance Blockchain</h1>
+<h3>Create Asset</h3>
+<form id="createForm">
+<input type="text" id="assetId" placeholder="Asset ID" required />
+<input type="text" id="owner" placeholder="Owner" required />
+<input type="number" id="value" placeholder="Value" required />
+<input type="text" id="currency" placeholder="Currency" required />
+<button type="submit">Create Asset</button>
+</form>
+<h3>Transfer Asset</h3>
+<form id="transferForm">
+<input type="text" id="transferId" placeholder="Asset ID" required />
+<input type="text" id="newOwner" placeholder="New Owner" required />
+<button type="submit">Transfer</button>
+</form>
+<h3>All Assets</h3>
+<button onclick="loadAssets()">Refresh</button>
+<table id="assetTable">
+<thead>
+<tr>
+<th>Asset ID</th>
+<th>Owner</th>
+<th>Value</th>
+<th>Currency</th>
+<th>Timestamp</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+<script>
+const createForm = document.getElementById('createForm');
+createForm.addEventListener('submit', async e => {
+e.preventDefault();
+const assetId = document.getElementById('assetId').value;
+const owner = document.getElementById('owner').value;
+const value = document.getElementById('value').value;
+const currency = document.getElementById('currency').value;
+const res = await fetch('/createAsset', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ id: assetId, owner, value, currency })
+});
+alert(await res.text());
+
+loadAssets();
+createForm.reset();
+});
+const transferForm = document.getElementById('transferForm');
+transferForm.addEventListener('submit', async e => {
+e.preventDefault();
+const id = document.getElementById('transferId').value;
+const newOwner = document.getElementById('newOwner').value;
+const res = await fetch('/transferAsset', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ id, newOwner })
+});
+alert(await res.text());
+loadAssets();
+transferForm.reset();
+});
+async function loadAssets() {
+const res = await fetch('/getAssets');
+const assets = await res.json();
+const tbody = document.querySelector('#assetTable tbody');
+tbody.innerHTML = '';
+assets.forEach(a => {
+tbody.innerHTML += `<tr>
+<td>${a.id}</td>
+<td>${a.owner}</td>
+<td>${a.value}</td>
+<td>${a.currency}</td>
+<td>${a.timestamp}</td>
+</tr>`;
+});
+}
+// Initial load
+loadAssets();
+</script>
+</body>
+</html>
+OUTPUT
+ 
+ 
+Transfer Assets:
+ 
+ 
+PRACTICAL 9
+AIM: Develop a voting application using Hyperledger and Ethereum.
+votingContracts.js
+'use strict';
+const { Contract } = require('fabric-contract-api');
+class VotingContract extends Contract {
+async initLedger(ctx) {
+console.log('Ledger initialized');
+const elections = [];
+await ctx.stub.putState('ELECTIONS',
+Buffer.from(JSON.stringify(elections)));
+}
+async createElection(ctx, electionId, description, candidatesJSON) {
+const elections = await this.getElections(ctx);
+const exists = elections.find(e => e.electionId === electionId);
+if (exists) throw new Error(`Election ${electionId} already exists`);
+const candidates = JSON.parse(candidatesJSON).map(c => ({ name: c, votes: 0
+}));
+const election = { electionId, description, candidates };
+elections.push(election);
+await ctx.stub.putState('ELECTIONS',
+Buffer.from(JSON.stringify(elections)));
+return JSON.stringify(election);
+}
+async vote(ctx, electionId, candidateName) {
+const elections = await this.getElections(ctx);
+
+const election = elections.find(e => e.electionId === electionId);
+if (!election) throw new Error(`Election ${electionId} not found`);
+const candidate = election.candidates.find(c => c.name === candidateName);
+if (!candidate) throw new Error(`Candidate ${candidateName} not found`);
+candidate.votes += 1;
+await ctx.stub.putState('ELECTIONS',
+Buffer.from(JSON.stringify(elections)));
+return JSON.stringify(election);
+}
+async getElections(ctx) {
+const data = await ctx.stub.getState('ELECTIONS');
+if (!data || data.length === 0) return [];
+return JSON.parse(data.toString());
+}
+}
+module.exports = VotingContract;
+app.js
+const express = require('express');
+const app = express();
+const port = 3000;
+// Simulated Hyperledger ledger
+let elections = [];
+// Middleware
+app.use(express.json());
+app.use(express.static('public'));
+// Create election
+app.post('/createElection', (req, res) => {
+const { electionId, description, candidates } = req.body;
+if (!electionId || !description || !candidates) {
+return res.status(400).send('Missing fields');
+}
+const exists = elections.find(e => e.electionId === electionId);
+if (exists) {
+return res.status(400).send('Election already exists');
+}
+const election = {
+electionId,
+description,
+candidates: candidates.map(c => ({
+name: c,
+votes: 0
+}))
+};
+elections.push(election);
+res.json(election);
+});
+// Vote
+app.post('/vote', (req, res) => {
+const { electionId, candidateName } = req.body;
+const election = elections.find(e => e.electionId === electionId);
+if (!election) {
+  return res.status(404).send('Election not found');
+}
+const candidate = election.candidates.find(c => c.name === candidateName);
+if (!candidate) {
+return res.status(404).send('Candidate not found');
+}
+candidate.votes += 1;
+res.json(election);
+});
+// Get all elections
+app.get('/getElections', (req, res) => {
+res.json(elections);
+});
+// Start server
+app.listen(port, () => {
+console.log(`Hyperledger Voting app running at http://localhost:${port}`);
+});
+Index.html
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hyperledger Voting</title>
+</head>
+<body>
+<h1>Voting Application</h1>
+<h3>Create Election</h3>
+<form id="createForm">
+<input type="text" id="electionId" placeholder="Election ID" required />
+<input type="text" id="description" placeholder="Description" required />
+<input type="text" id="candidates" placeholder="Candidates (comma separated)"
+required />
+<button type="submit">Create</button>
+</form>
+<h3>Vote</h3>
+<form id="voteForm">
+<input type="text" id="voteElectionId" placeholder="Election ID" required />
+<input type="text" id="candidateName" placeholder="Candidate Name" required />
+<button type="submit">Vote</button>
+</form>
+<h3>Results</h3>
+<button onclick="loadElections()">Refresh</button>
+<pre id="results"></pre>
+<script>
+const createForm = document.getElementById('createForm');
+createForm.addEventListener('submit', async e => {
+e.preventDefault();
+const electionId = document.getElementById('electionId').value;
+const description = document.getElementById('description').value;
+const candidates = document.getElementById('candidates').value.split(',');
+const res = await fetch('/createElection', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ electionId, description, candidates })
+});
+alert(await res.text());
+loadElections();
+});
+const voteForm = document.getElementById('voteForm');
+voteForm.addEventListener('submit', async e => {
+e.preventDefault();
+const electionId = document.getElementById('voteElectionId').value;
+const candidateName = document.getElementById('candidateName').value;
+const res = await fetch('/vote', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+
+body: JSON.stringify({ electionId, candidateName })
+});
+alert(await res.text());
+loadElections();
+});
+async function loadElections() {
+const res = await fetch('/getElections');
+const elections = await res.json();
+document.getElementById('results').textContent = JSON.stringify(elections, null, 2);
+}
+</script>
+</body>
+</html>
+OUTPUT
+ 
+ 
+PART 2:
+Voting.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+contract Voting {
+struct Candidate {
+string name;
+uint voteCount;
+}
+mapping(uint => Candidate) public candidates;
+uint public candidatesCount;
+mapping(address => bool) public voters;
+function addCandidate(string memory name) public {
+candidates[candidatesCount] = Candidate(name, 0);
+candidatesCount++;
+}
+function vote(uint candidateId) public {
+require(!voters[msg.sender], "Already voted");
+require(candidateId < candidatesCount, "Invalid candidate");
+voters[msg.sender] = true;
+candidates[candidateId].voteCount++;
+}
+function getCandidate(uint candidateId) public view returns (string memory, uint)
+{
+Candidate memory c = candidates[candidateId];
+return (c.name, c.voteCount);
+}
+}
+Index.html
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ethereum Voting</title>
+<script src="https://cdn.jsdelivr.net/npm/web3@1.9.0/dist/web3.min.js"></script>
+</head>
+<body>
+<h1>Ethereum Voting DApp</h1>
+<button onclick="addCandidatePrompt()">Add Candidate</button>
+<button onclick="votePrompt()">Vote</button>
+<button onclick="listCandidates()">List Candidates</button>
+<pre id="output"></pre>
+<script>
+let web3;
+let contract;
+const contractAddress = 'YOUR_DEPLOYED_CONTRACT_ADDRESS';
+const abi = [ /* ABI from Solidity compile */ ];
+async function init() {
+if (window.ethereum) {
+web3 = new Web3(window.ethereum);
+await window.ethereum.enable();
+contract = new web3.eth.Contract(abi, contractAddress);
+} else {
+alert("Install MetaMask!");
+}
+}
+async function addCandidatePrompt() {
+const name = prompt("Candidate name?");
+const accounts = await web3.eth.getAccounts();
+await contract.methods.addCandidate(name).send({ from: accounts[0] });
+alert("Candidate added!");
+}
+async function votePrompt() {
+const id = parseInt(prompt("Candidate ID?"));
+const accounts = await web3.eth.getAccounts();
+await contract.methods.vote(id).send({ from: accounts[0] });
+alert("Voted!");
+}
+async function listCandidates() {
+const count = await contract.methods.candidatesCount().call();
+let output = "";
+for (let i = 0; i < count; i++) {
+const c = await contract.methods.getCandidate(i).call();
+output += `ID: ${i}, Name: ${c[0]}, Votes: ${c[1]}\n`;
+}
+document.getElementById('output').textContent = output;
+}
+init();
+</script>
+</body>
+</html>
+OUTPUT:
+ 
+ 
+
